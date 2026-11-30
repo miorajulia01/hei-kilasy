@@ -36,7 +36,8 @@ public class CsvExport {
         for (Map<String, Object> row : rows) {
             String note = "";
             if (row.get("raw_points") != null) {
-                LocalDate deadline = ((java.sql.Date) row.get("deadline")).toLocalDate();
+                Object deadlineValue = row.get("deadline");
+                LocalDate deadline = deadlineValue == null ? null : ((java.sql.Date) deadlineValue).toLocalDate();
                 LocalDateTime submittedAt = ((Timestamp) row.get("submitted_at")).toLocalDateTime();
                 double n = penalizedGrade(
                         ((BigDecimal) row.get("raw_points")).doubleValue(),
@@ -49,7 +50,7 @@ public class CsvExport {
                     .append(row.get("email")).append(';')
                     .append(row.get("cohort")).append(';')
                     .append(row.get("title")).append(';')
-                    .append(row.get("deadline")).append(';')
+                    .append(row.get("deadline") == null ? "" : row.get("deadline")).append(';')
                     .append(row.get("submitted_at")).append(';')
                     .append(Boolean.TRUE.equals(row.get("late")) ? "oui" : "non").append(';')
                     .append(note).append('\n');
@@ -66,6 +67,9 @@ public class CsvExport {
             return 0;
         }
         double base = raw / max * 20;
+        if (deadline == null) {
+            return Math.max(0, Math.round(base * 10) / 10.0);
+        }
         long daysLate = Math.max(0, ChronoUnit.DAYS.between(deadline, submittedAt.toLocalDate()));
         double penalty = Math.min(daysLate * 0.10, 0.50);
         return Math.max(0, Math.round(base * (1 - penalty) * 10) / 10.0);
